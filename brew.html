@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<title>咖啡沖煮</title>
+<style>
+  body { 
+    font-family: "Noto Sans TC", "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    color: #374151; 
+    margin: 0; 
+    text-align: center; 
+  }
+  
+  header { 
+    background: linear-gradient(135deg, #466BA0, #5A7FB8);
+    color: #fff; 
+    padding: 16px; 
+    display: flex; 
+    justify-content: space-around; 
+    align-items: center; 
+    font-size: 18px; 
+    box-shadow: 0 2px 10px rgba(70, 107, 160, 0.2);
+  }
+  
+  button { 
+    background: linear-gradient(135deg, #466BA0, #5A7FB8);
+    color: #fff; 
+    border: none; 
+    border-radius: 10px; 
+    padding: 12px 20px; 
+    cursor: pointer; 
+    font-weight: 500; 
+    font-size: 16px; 
+    box-shadow: 0 2px 8px rgba(70, 107, 160, 0.15);
+    transition: all 0.2s ease;
+  }
+  
+  button:hover{ 
+    background: linear-gradient(135deg, #3A5A8C, #466BA0);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(70, 107, 160, 0.25);
+  }
+  
+  #startBtn { 
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff; 
+    font-size: 22px; 
+    padding: 16px 36px; 
+    margin-top: 40px; 
+    box-shadow: 0 4px 15px rgba(90, 127, 184, 0.3);
+  }
+  
+  #startBtn:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+  }
+  
+  .progress { 
+    margin-top: 30px; 
+    color: #466BA0; 
+    font-size: 60px; 
+    font-weight: bold; 
+    line-height: 1.3; 
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+/* 時間文字樣式 */
+.time-text {
+    color: #e2e8f0;
+    font-weight: bold;
+}
+
+/* 水量文字樣式 */
+.water-text {
+    color: #059669;
+    font-weight: bold;
+}
+
+/* 箭頭樣式 */
+.arrow { 
+    font-size: 40px; 
+    vertical-align: middle; 
+    color: #059669; 
+}
+  
+  .circle { 
+    position: relative; 
+    width: 220px; 
+    height: 220px; 
+    margin: 30px auto; 
+  }
+  
+  svg { 
+    width: 220px; 
+    height: 220px; 
+    transform: rotate(-90deg); 
+    overflow: visible; 
+  }
+  
+  /* 灰色底圈 */
+  circle.background {
+    fill: none;
+    stroke: #e2e8f0;
+    stroke-width: 24;
+    stroke-dasharray: 691;
+    stroke-dashoffset: 0;
+  }
+  
+  /* 倒數圈圈 */
+  circle.progress {
+    fill: none;
+    stroke-width: 24;
+    stroke-dasharray: 691;
+    stroke-dashoffset: 691;
+    transition: stroke-dashoffset 1s linear;
+  }
+  
+  .count { 
+    position: absolute; 
+    top: 50%; 
+    left: 50%; 
+    transform: translate(-50%, -50%); 
+    font-size: 120px; 
+    font-weight: 1000; 
+    color: #466BA0;
+  }
+  
+  table { 
+    width: 90%; 
+    margin: 30px auto; 
+    border-collapse: collapse; 
+    font-size: 18px; 
+    background: #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(70, 107, 160, 0.08);
+  }
+  
+  th, td { 
+    border-bottom: 1px solid #e2e8f0; 
+    padding: 16px; 
+  }
+  
+  th { 
+    background: linear-gradient(135deg, #466BA0, #5A7FB8);
+    color: #fff;
+    font-weight: 600;
+    border: none;
+  }
+  
+  tr.active{ 
+    background: #f0f7ff; 
+    font-weight: bold; 
+    color: #466BA0;
+  }
+  
+  tr.done{ 
+    opacity: 0.6; 
+    background: #f8fafc;
+  }
+  
+  .flash{ 
+    animation: flash 0.3s alternate 6; 
+  }
+  
+  @keyframes flash { 
+    from{ opacity: 1; } 
+    to{ opacity: 0.3; } 
+  }
+
+  /* 步驟標題 */
+  #stepTitle {
+    color: #466BA0;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 20px 0;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  /* 載入提示 */
+  #loading {
+    text-align: center;
+    padding: 60px;
+    font-size: 20px;
+    color: #5A7FB8;
+    font-weight: 500;
+  }
+
+  /* 內容區域 */
+  #content {
+    padding: 20px;
+  }
+
+  /* 暫停/繼續按鈕特殊樣式 */
+  #pauseBtn, #resumeBtn {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+  }
+
+  #pauseBtn:hover, #resumeBtn:hover {
+    background: linear-gradient(135deg, #d97706, #b45309);
+  }
+
+  #cancelBtn {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+  }
+
+  #cancelBtn:hover {
+    background: linear-gradient(135deg, #dc2626, #b91c1c);
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="pauseBtn" style="display:none;">⏸ 暫停</button>
+  <button id="resumeBtn" style="display:none;">▶ 繼續</button>
+  <button id="cancelBtn" style="display:none;">⏹ 取消</button>
+  <button id="homeBtn">⬅ 回主畫面</button>
+</header>
+
+  <!-- 載入提示 -->
+  <div id="loading" style="text-align:center;padding:50px;font-size:20px;color:#FC9A03;">
+    ⏳ 沖煮頁面載入中...
+  </div>
+
+  <div id="content" style="display:none;">
+
+<div class="progress" id="totalInfo"></div>
+<h2 id="stepTitle">☕ 沖煮流程</h2>
+
+    <div class="circle">
+      <svg viewBox="0 0 220 220">
+        <defs>
+          <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#466BA0"/>
+            <stop offset="50%" stop-color="#5A7FB8"/>
+            <stop offset="100%" stop-color="#6B8FC3"/>
+          </linearGradient>
+        </defs>
+        <!-- 灰色底圈 -->
+        <circle class="background" cx="110" cy="110" r="100"></circle>
+        <!-- 倒數圈圈 -->
+        <circle class="progress" cx="110" cy="110" r="100" stroke="url(#grad)"></circle>
+      </svg>
+      <div class="count" id="timer">0</div>
+    </div>
+
+<button id="startBtn">☕ 開始沖煮</button>
+
+<table id="stepTable">
+  <thead><tr><th>名稱</th><th>手法</th><th>水量(g)</th><th>時間(s)</th></tr></thead>
+  <tbody></tbody>
+</table>
+
+<script id="dataScript" type="application/json"><?!= JSON.stringify(recipeData) ?></script>
+<script id="homeScript" type="application/json"><?!= JSON.stringify(scriptHome) ?></script>
+<script src="https://cdn.jsdelivr.net/npm/nosleep.js@0.12.0/dist/NoSleep.min.js"></script>
+
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+
+  // 先顯示載入完成
+  const loading = document.getElementById("loading");
+  const content = document.getElementById("content");
+  
+  loading.style.display = "none";
+  content.style.display = "block";
+
+  let _blink=false;
+  const blinkToggle=()=>{_blink=!_blink;return _blink;};
+
+  const recipeData=JSON.parse(document.getElementById('dataScript').textContent);
+  const scriptHome=JSON.parse(document.getElementById('homeScript').textContent);
+
+  const circle=document.querySelector('circle.progress');
+  const timerEl=document.getElementById('timer');
+  const stepTitle=document.getElementById('stepTitle');
+  const tableBody=document.querySelector('#stepTable tbody');
+  const totalInfo=document.getElementById('totalInfo');
+  const startBtn=document.getElementById('startBtn');
+  const pauseBtn=document.getElementById('pauseBtn');
+  const resumeBtn=document.getElementById('resumeBtn');
+  const cancelBtn=document.getElementById('cancelBtn');
+  const homeBtn=document.getElementById('homeBtn');
+
+  const beep=new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+  const finishBeep=new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+  const noSleep=new NoSleep();
+
+  // === iPhone 語音解鎖 ===
+  const voice=new SpeechSynthesisUtterance();
+  voice.lang='zh-TW';
+  voice.text='準備';
+  startBtn.addEventListener('click',()=>speechSynthesis.speak(voice),{once:true});
+
+  let stepIndex=0,remaining=0,intervalId=null;
+  let paused=false,totalWater=0,totalTime=0;
+  let waterDone=0,timeDone=0;
+  // 在變數宣告區域添加
+let audioContext = null;
+let beepBuffer = null;
+let isAudioEnabled = false;
+
+
+  recipeData.steps.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${s.name}</td><td>${s.method}</td><td>${s.water}</td><td>${s.time}</td>`;
+    tableBody.appendChild(tr);
+    totalWater+=Number(s.water)||0;
+    totalTime+=Number(s.time)||0;
+  });
+  updateTotalInfo(null);
+
+  homeBtn.onclick=()=>window.top.location.replace(scriptHome);
+
+  startBtn.onclick=async()=>{
+    try{await beep.play();beep.pause();beep.currentTime=0;}catch(e){}
+    noSleep.enable();
+    startBtn.style.display='none';
+    pauseBtn.style.display=cancelBtn.style.display='inline';
+    speak('開始');
+    startStep();
+  };
+
+  pauseBtn.onclick=()=>{paused=true;clearInterval(intervalId);pauseBtn.style.display='none';resumeBtn.style.display='inline';};
+  resumeBtn.onclick=()=>{paused=false;resumeBtn.style.display='none';pauseBtn.style.display='inline';startStepCountdown();};
+  cancelBtn.onclick=resetAll;
+
+  function resetAll(){
+    clearInterval(intervalId);
+    paused=false;stepIndex=0;remaining=0;waterDone=0;timeDone=0;
+    updateTotalInfo(null);
+    [...tableBody.children].forEach(tr=>tr.classList.remove('done','active'));
+    timerEl.textContent='0';circle.style.strokeDashoffset=628;
+circle.style.strokeDashoffset = '628'; // 重置為完整圈圈（隱藏進度）   
+    stepTitle.textContent='☕ 沖煮流程';
+    startBtn.style.display='inline';pauseBtn.style.display=resumeBtn.style.display=cancelBtn.style.display='none';
+  }
+
+function startStep(){
+  if(stepIndex >= recipeData.steps.length){
+    stepTitle.textContent = '☕ 沖煮完成';
+    try{ finishBeep.play(); }catch(e){}
+    speak('沖煮完成，請享用');
+    return;
+  }
+  
+  const step = recipeData.steps[stepIndex];
+  stepTitle.innerHTML = `${step.name}｜${step.method}`;
+  remaining = Number(step.time) || 0;
+  timerEl.textContent = remaining;
+  
+  // 恢復正常的圈圈重置
+  circle.style.transition = 'none';
+  circle.style.strokeDashoffset = '691'; // 完整圈圈
+  
+  // 強制重繪
+  circle.offsetHeight;
+  
+  // 恢復過渡效果
+  circle.style.transition = 'stroke-dashoffset 1s linear';
+  
+  updateStepHighlight();
+  speak(`${step.name}`);
+  startStepCountdown();
+}
+
+// 初始化音頻（在用戶交互時調用）
+function initAudio() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+  isAudioEnabled = true;
+}
+
+// 播放提示音（Web Audio API）
+function playBeep() {
+  if (!isAudioEnabled) return;
+  
+  try {
+    initAudio();
+    
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    oscillator.frequency.value = 800;
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+    
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.1);
+  } catch(e) {
+    console.log('Beep error:', e);
+  }
+}
+
+// 播放三次提示音
+function playBeepSequence() {
+  if (!isAudioEnabled) return;
+  
+  playBeep();
+  setTimeout(() => playBeep(), 200);
+  setTimeout(() => playBeep(), 400);
+  
+  document.querySelector('.circle').classList.add('flash');
+  setTimeout(() => document.querySelector('.circle').classList.remove('flash'), 300);
+}
+
+// 在開始按鈕點擊時啟用音頻
+startBtn.onclick = async() => {
+  // 啟用音頻
+  initAudio();
+  
+  try {
+    // 嘗試播放一個短音來解鎖音頻
+    playBeep();
+  } catch(e) {}
+  
+  noSleep.enable();
+  startBtn.style.display = 'none';
+  pauseBtn.style.display = cancelBtn.style.display = 'inline';
+  speak('開始');
+  startStep();
+};
+
+function startStepCountdown(){
+  const step = recipeData.steps[stepIndex];
+  const total = Number(step.time) || 1;
+  clearInterval(intervalId);
+  
+  let beepPlayedFor = [];
+  
+  intervalId = setInterval(() => {
+    if(paused) return;
+    
+    // 播放提示音檢查
+    if(remaining === 3 || remaining === 2 || remaining === 1) {
+      if(!beepPlayedFor.includes(remaining)) {
+        console.log('Playing beep for:', remaining);
+        playBeepSequence();
+        beepPlayedFor.push(remaining);
+      }
+    }
+    
+    remaining--;
+    timeDone++;
+    
+    // 恢復正常的倒數圈圈計算
+    const offset = 691 * (remaining / total);
+    circle.style.strokeDashoffset = Math.max(offset, 0);
+    timerEl.textContent = Math.max(remaining, 0);
+    updateTotalInfo(step);
+
+    if(remaining <= 0){
+      clearInterval(intervalId);
+      waterDone += Number(step.water) || 0;
+      tableBody.children[stepIndex].classList.add('done');
+      stepIndex++;
+      setTimeout(startStep, 800);
+    }
+  }, 1000);
+}
+
+  function updateStepHighlight(){
+    [...tableBody.children].forEach((tr,i)=>{
+      tr.classList.remove('active');
+      if(i<stepIndex)tr.classList.add('done');
+      if(i===stepIndex)tr.classList.add('active');
+    });
+  }
+
+  function updateTotalInfo(currentStep){
+    const currWater=currentStep?Number(currentStep.water)||0:0;
+    const startW=waterDone;
+    const endW=waterDone+currWater;
+    const arrow=blinkToggle()?'<span class="arrow">▶︎</span>':'<span class="arrow" style="opacity:0.75;">▶︎</span>';
+    // 使用不同顏色的 span
+    totalInfo.innerHTML = 
+        `<span class="water-text">${startW}g</span> ${arrow} <span class="water-text">${endW}g</span><br>` +
+        `<span class="time-text">${timeDone}s / ${totalTime}s</span>`;
+}
+
+  function speak(text){
+    if(!('speechSynthesis'in window))return;
+    const msg=new SpeechSynthesisUtterance(text);
+    msg.lang='zh-TW';
+    speechSynthesis.speak(msg);
+  }
+});
+</script>
+</body>
+</htg>

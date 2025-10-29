@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>☕ TENG咖啡沖煮管理</title>
+  <base target="_top">
+<style>
+    body { 
+        font-family: "Noto Sans TC", "Segoe UI", sans-serif; 
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        color: #374151; 
+        margin: 0; 
+        padding: 20px;
+        min-height: 100vh;
+    }
+    
+    h1 { 
+        text-align: center; 
+        color: #466BA0; 
+        margin-bottom: 30px;
+        font-weight: 700;
+        font-size: 2.2em;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    
+    .grid { 
+        display: grid; 
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); 
+        gap: 20px; 
+    }
+    
+    .card { 
+        background: #ffffff; 
+        border-radius: 16px; 
+        box-shadow: 0 4px 20px rgba(70, 107, 160, 0.08); 
+        padding: 20px; 
+        display: flex; 
+        flex-direction: column; 
+        justify-content: space-between;
+        border: 1px solid #e2e8f0;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #466BA0, #5A7FB8);
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(70, 107, 160, 0.12);
+    }
+    
+    .card h3 { 
+        margin: 0 0 12px 0; 
+        color: #466BA0; 
+        font-size: 1.3em;
+        font-weight: 600;
+    }
+    
+    .card small { 
+        color: #64748b; 
+        display: block; 
+        margin-top: 6px;
+        line-height: 1.4;
+    }
+    
+    .card .actions { 
+        margin-top: 16px; 
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    button { 
+        background: linear-gradient(135deg, #466BA0, #5A7FB8);
+        color: #ffffff; 
+        border: none; 
+        border-radius: 10px; 
+        padding: 10px 16px; 
+        cursor: pointer; 
+        font-size: 14px; 
+        margin: 2px; 
+        font-weight: 500;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px rgba(70, 107, 160, 0.15);
+    }
+    
+    button:hover { 
+        background: linear-gradient(135deg, #3A5A8C, #466BA0);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(70, 107, 160, 0.25);
+    }
+    
+    #addBtn { 
+        display: block; 
+        margin: 40px auto; 
+        font-size: 16px; 
+        padding: 12px 28px;
+        background: linear-gradient(135deg, #5A7FB8, #6B8FC3);
+        box-shadow: 0 4px 15px rgba(90, 127, 184, 0.2);
+    }
+    
+    #addBtn:hover {
+        background: linear-gradient(135deg, #466BA0, #5A7FB8);
+    }
+
+    /* 模態框樣式 */
+    #modal { 
+        position: fixed; 
+        top: 0; 
+        left: 0; 
+        right: 0; 
+        bottom: 0; 
+        background: rgba(70, 107, 160, 0.4); 
+        display: none; 
+        justify-content: center; 
+        align-items: center; 
+        backdrop-filter: blur(8px);
+        z-index: 1000;
+    }
+    
+    #modalContent { 
+        background: #ffffff; 
+        border-radius: 20px; 
+        padding: 30px; 
+        width: 95%; 
+        max-width: 800px; 
+        box-shadow: 0 20px 60px rgba(70, 107, 160, 0.15); 
+        overflow-y: auto; 
+        max-height: 90vh;
+        border: 1px solid #e2e8f0;
+    }
+    
+    input, select { 
+        width: 100%; 
+        margin: 8px 0; 
+        padding: 12px; 
+        border: 2px solid #e2e8f0; 
+        border-radius: 10px; 
+        box-sizing: border-box;
+        font-size: 14px;
+        transition: all 0.2s ease;
+        background: #f8fafc;
+    }
+    
+    input:focus, select:focus {
+        outline: none;
+        border-color: #5A7FB8;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(90, 127, 184, 0.1);
+    }
+    
+    input[readonly] {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+    
+    table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-top: 16px; 
+        table-layout: fixed; 
+        background: #f8fafc;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    
+    th, td { 
+        border: 1px solid #e2e8f0; 
+        padding: 12px; 
+        text-align: center; 
+        vertical-align: middle; 
+    }
+    
+    th { 
+        background: linear-gradient(135deg, #466BA0, #5A7FB8);
+        color: #ffffff;
+        font-weight: 600;
+        border: none;
+    }
+    
+    .close-btn { 
+        float: right; 
+        cursor: pointer; 
+        font-weight: bold; 
+        color: #64748b;
+        font-size: 20px;
+        padding: 4px;
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+    }
+    
+    .close-btn:hover { 
+        color: #dc2626;
+        background: #fef2f2;
+    }
+    
+    #sumInfo { 
+        text-align: right; 
+        margin-top: 16px; 
+        color: #466BA0; 
+        font-weight: 600;
+        font-size: 15px;
+        padding: 12px;
+        background: #f0f7ff;
+        border-radius: 10px;
+        border-left: 4px solid #5A7FB8;
+    }
+
+    /* 表單佈局 */
+    .form-row {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        flex: 1;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #374151;
+    }
+
+td.name { width: 30%; }
+td.method { width: 30%; }
+td.water { width: 15%; }
+td.time { width: 15%; }
+td.action { width: 10%; }
+
+    .inline-input { 
+        display: block; 
+        width: 100%; 
+        box-sizing: border-box; 
+        margin-top: 8px; 
+    }
+
+
+    /* 載入提示樣式 */
+    #loading {
+        text-align: center;
+        padding: 40px;
+        font-size: 18px;
+        color: #FC9A03;
+        font-weight: 500;
+    }
+
+    /* 步驟表格行懸停效果 */
+    #stepTable tbody tr:hover {
+        background: #f8fafc;
+    }
+
+    /* 選擇框樣式 */
+    select {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23466BA0' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 12px center;
+        background-repeat: no-repeat;
+        background-size: 16px;
+        padding-right: 40px;
+        appearance: none;
+    }
+
+    /* 標題按鈕樣式 */
+    .header-btn {
+        background: #f8fafc !important;
+        color: #AAAAAA !important;
+        border: 2px solid #e2e8f0 !important;
+        border-radius: 8px !important;
+        padding: 8px 16px !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        box-shadow: none !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .header-btn:hover {
+        background: #f1f5f9 !important;
+        border-color: #cbd5e1 !important;
+        transform: translateY(-1px) !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1) !important;
+    }
+
+    /* 表格滾動容器 */
+    .table-container {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-top: 16px;
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1px;
+    }
+
+    /* 按鈕容器 */
+    .button-container {
+        display: flex;
+        gap: 12px;
+        margin-top: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* 儲存按鈕樣式 */
+    .save-btn {
+        background: linear-gradient(135deg, #10b981, #059669) !important;
+        padding: 12px 24px !important;
+        font-size: 16px !important;
+    }
+
+    .save-btn:hover {
+        background: linear-gradient(135deg, #059669, #047857) !important;
+    }
+    
+    .small-btn { 
+        padding: 12px 24px; 
+        font-size: 16px; 
+        border-radius: 8px;
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+    
+    .small-btn:hover {
+        background: linear-gradient(135deg, #dc2626, #b91c1c);
+    }
+
+    /* 手機版響應式設計 */
+/* 手機版響應式設計 */
+@media (max-width: 768px) {
+    #modalContent {
+        padding: 20px 15px;
+        margin: 10px;
+        width: calc(100% - 20px);
+    }
+    
+    .form-row {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .table-container {
+        min-width: 0;
+    }
+    
+    #stepTable {
+        min-width: 500px;
+        /* 保持 table-layout: fixed 以維持比例 */
+        table-layout: fixed;
+    }
+    
+    .button-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .button-container button {
+        width: 100%;
+        margin: 5px 0;
+    }
+    
+    /* 手機版調整欄位寬度 - 使用固定寬度 */
+    #stepTable th.name,
+    #stepTable td.name { width: 140px; min-width: 140px; }
+    
+    #stepTable th.method,
+    #stepTable td.method { width: 140px; min-width: 140px; }
+    
+    #stepTable th.water,
+    #stepTable td.water { width: 70px; min-width: 70px; }
+    
+    #stepTable th.time,
+    #stepTable td.time { width: 70px; min-width: 70px; }
+    
+    #stepTable th.action,
+    #stepTable td.action { width: 70px; min-width: 70px; }
+    
+    /* 選擇框和輸入框在手機上調整 */
+    .sel-name, .sel-method {
+        font-size: 14px;
+        padding: 8px 4px;
+        min-width: 0;
+    }
+}
+
+/* 超小螢幕適應 */
+@media (max-width: 480px) {
+    #modalContent {
+        padding: 15px 10px;
+    }
+    
+    #stepTable {
+        min-width: 450px;
+        table-layout: fixed;
+    }
+    
+    /* 超小螢幕調整欄位寬度 */
+    #stepTable th.name,
+    #stepTable td.name { width: 126px; min-width: 126px; }
+    
+    #stepTable th.method,
+    #stepTable td.method { width: 126px; min-width: 126px; }
+    
+    #stepTable th.water,
+    #stepTable td.water { width: 63px; min-width: 63px; }
+    
+    #stepTable th.time,
+    #stepTable td.time { width: 63px; min-width: 63px; }
+    
+    #stepTable th.action,
+    #stepTable td.action { width: 63px; min-width: 63px; }
+    
+    .button-container {
+        margin-top: 15px;
+    }
+    
+    /* 進一步縮小字體 */
+    .sel-name, .sel-method {
+        font-size: 13px;
+        padding: 6px 3px;
+    }
+    
+    .inp-water, .inp-time {
+        font-size: 13px;
+        padding: 6px 1px;
+    }
+    
+    .small-btn {
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+}
+</style>
+</head>
+<body>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px;">
+    <h1 style="margin: 0;">☕ TENG咖啡沖煮管理</h1>
+    <div style="display: flex; gap: 8px;">
+      <button class="header-btn" onclick="window.open('https://script.google.com/macros/s/AKfycbxy8s7tLFWFLez2Kk85EzjySZvfmKIjJyzfjUBDgPEnZsDGW1UThRhLRSFTnCtXhc3-uA/exec', '_blank')">
+        TENG烘焙食譜
+      </button>
+      <button class="header-btn" onclick="window.open('https://chia168168.github.io/TENG-image-tools-v3/', '_blank')">
+        TENG圖片處理
+      </button>
+    <button class="header-btn" onclick="window.open('https://chia168168.github.io/video-fps/', '_blank')">
+        TENG影片撥放
+      </button>           
+    </div>
+  </div>
+  
+ <!-- 載入提示 -->
+  <div id="loading" style="text-align:center;padding:20px;font-size:18px;color:#FC9A03;">
+    📖 食譜載入中...
+  </div>
+
+  <div id="recipes" class="grid"></div>
+  <button id="addBtn" onclick="openModal()">➕ 新增食譜</button>
+
+  <!-- 模態框 -->
+  <div id="modal">
+    <div id="modalContent">
+      <span class="close-btn" onclick="closeModal()">✖</span>
+      <h2 id="modalTitle">新增食譜</h2>
+
+    <!-- 修改表單佈局 -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>食譜名稱：</label>
+        <input id="name" type="text" required>
+      </div>
+      <div class="form-group">
+        <label>咖啡粉量 (g)：</label>
+        <input id="amount" type="number" required oninput="updateRatio()">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>研磨粗細：</label>
+        <select id="grind">
+          <option value="極粗">極粗</option>
+          <option value="粗">粗</option>
+          <option value="中" selected>中</option>
+          <option value="細">細</option>
+          <option value="極細">極細</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>水粉比：</label>
+        <input id="ratio" type="text" readonly style="background:#f5f5f5;">
+      </div>
+    </div>
+
+      <h3>步驟編輯器</h3>
+      <div id="sumInfo">總水量：0 g　總時間：0 s</div>
+
+    <!-- 表格滾動容器 -->
+    <div class="table-container">
+      <table id="stepTable">
+        <thead>
+          <tr><th class="name">名稱</th><th class="method">手法</th><th class="water">水量(ml)</th><th class="time">時間(s)</th><th class="action">刪除</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    
+    <!-- 按鈕移到表格容器外面 -->
+    <div class="button-container">
+      <button onclick="addStepRow()" class="save-btn">➕ 新增步驟</button>
+      <button onclick="saveRecipe()" class="save-btn">💾 儲存食譜</button>
+    </div>
+  </div>
+</div>
+
+<script>
+    const stepNames=["悶蒸","第一次注水","第二次注水","第三次注水","第四次注水","第五次注水","第六次注水","自行輸入"];
+    const stepMethods=["中央","外繞圈","內繞圈","快沖","攪拌","繞杯","浸泡","自行輸入"];
+    let editMode=false,currentName="";
+    let appUrl = '';
+
+    // 頁面載入時獲取應用程式 URL
+    google.script.run.withSuccessHandler(function(url) {
+        appUrl = url;
+        console.log('App URL:', appUrl);
+    }).getAppUrl();
+
+    // 頁面載入時顯示載入中
+    window.addEventListener('DOMContentLoaded', function() {
+        google.script.run.withSuccessHandler(renderRecipes).getRecipes();
+    });
+
+    function renderRecipes(recipes){
+        const loading = document.getElementById("loading");
+        const recipesDiv = document.getElementById("recipes");
+        const addBtn = document.getElementById("addBtn");
+        
+        // 隱藏載入提示，顯示內容
+        loading.style.display = "none";
+        recipesDiv.style.display = "grid";
+        addBtn.style.display = "block";
+
+        const c=document.getElementById("recipes");
+        c.innerHTML="";
+        recipes.forEach(r=>{
+            const steps=r.steps||[];
+            const totalWater=steps.reduce((a,s)=>a+(+s.water||0),0);
+            const totalTime=steps.reduce((a,s)=>a+(+s.time||0),0);
+            const div=document.createElement("div");
+            div.className="card";
+            div.innerHTML=`
+            <div>
+                <h3>${r.name}</h3>
+                <small>咖啡粉 ${r.amount} g ｜ ${r.grind||'-'} ｜ ${r.ratio||'-'}</small>
+                <small>總水量 ${totalWater} g ｜ 沖煮時間 ${totalTime} s</small>
+            </div>
+            <div class="actions">
+                <button onclick="startBrew('${r.name}')" class="save-btn">☕ 開始沖煮</button>
+                <button onclick='editRecipe(${JSON.stringify(r).replace(/"/g,'&quot;')})'>✏️ 編輯</button>
+                <button onclick="deleteRecipe('${r.name}')" class="small-btn">🗑 刪除</button>
+            </div>`;
+            c.appendChild(div);
+        });
+    }
+
+    function startBrew(name){
+        // 顯示載入提示
+        const loading = document.getElementById("loading");
+        const recipesDiv = document.getElementById("recipes");
+        const addBtn = document.getElementById("addBtn");
+        
+        loading.style.display = "block";
+        loading.innerHTML = "☕ 沖煮食譜準備中...";
+        recipesDiv.style.display = "none";
+        addBtn.style.display = "none";
+        
+        // 使用動態獲取的 URL 或備用 URL
+        const scriptUrl = appUrl || 'https://script.google.com/macros/s/AKfycbwFCy1lX8WrZRIBdu5eLldX_Wu1qWUQQ9-SMyX9noy1erdHaUcovq0E1lZnFMNvBT8t/exec';
+        const brewUrl = `${scriptUrl}?page=brew&name=${encodeURIComponent(name)}`;
+        
+        // 短暫延遲後跳轉，讓用戶看到載入提示
+        setTimeout(() => {
+            window.location.href = brewUrl;
+        }, 500);
+    }
+
+// 修改 openModal 函數
+function openModal(){
+    editMode = false;
+    currentName = "";
+    document.getElementById("modal").style.display = "flex";
+    document.getElementById("modalTitle").textContent = "新增食譜";
+    
+    // 重置表單
+    document.getElementById("name").value = "";
+    document.getElementById("amount").value = "";
+    document.getElementById("grind").value = "中"; // 預設為"中"
+    document.getElementById("ratio").value = "";
+    
+    document.querySelector("#stepTable tbody").innerHTML = "";
+    addStepRow();
+    updateSumInfo();
+}
+
+    function closeModal(){
+        document.getElementById("modal").style.display="none";
+    }
+
+// 修改 collectSteps 函數，確保水量輸入觸發水粉比更新
+function addStepRow(step={}){
+    const tbody = document.querySelector("#stepTable tbody");
+    const row = document.createElement("tr");
+    const idx = tbody.children.length;
+    const n = step.name || stepNames[Math.min(idx, stepNames.length - 1)];
+    const m = step.method || "中央";
+    const w = step.water || 90;
+    const t = step.time || 45;
+    row.innerHTML = `
+    <td class="name">
+        <select class="sel-name">${stepNames.map(x => `<option${x === n ? " selected" : ""}>${x}</option>`).join("")}</select>
+        <input class="name-custom inline-input" type="text" placeholder="請輸入名稱" style="display:none;">
+    </td>
+    <td class="method">
+        <select class="sel-method">${stepMethods.map(x => `<option${x === m ? " selected" : ""}>${x}</option>`).join("")}</select>
+        <input class="method-custom inline-input" type="text" placeholder="請輸入手法" style="display:none;">
+    </td>
+    <td class="water"><input class="inp-water" type="number" step="5" value="${w}"></td>
+    <td class="time"><input class="inp-time" type="number" step="1" value="${t}"></td>
+    <td class="action"><button class="small-btn" onclick="this.closest('tr').remove();updateSumInfo()">X</button></td>`;
+    tbody.appendChild(row);
+
+    const selN = row.querySelector(".sel-name"), selM = row.querySelector(".sel-method");
+    const nameC = row.querySelector(".name-custom"), methodC = row.querySelector(".method-custom");
+    const inpW = row.querySelector(".inp-water"), inpT = row.querySelector(".inp-time");
+
+    function toggle(sel, input){ input.style.display = sel.value === "自行輸入" ? "block" : "none"; }
+    selN.addEventListener("change", () => toggle(selN, nameC));
+    selM.addEventListener("change", () => toggle(selM, methodC));
+    
+    // 修改：水量和時間輸入時觸發水粉比計算
+    [nameC, methodC, inpW, inpT].forEach(e => e.addEventListener("input", updateSumInfo));
+
+    if(step.name && !stepNames.includes(step.name)){ selN.value = "自行輸入"; nameC.style.display = "block"; nameC.value = step.name; }
+    if(step.method && !stepMethods.includes(step.method)){ selM.value = "自行輸入"; methodC.style.display = "block"; methodC.value = step.method; }
+    updateSumInfo();
+}
+
+    function collectSteps(){
+        return Array.from(document.querySelectorAll("#stepTable tbody tr")).map(r=>{
+            const sN=r.querySelector(".sel-name"),nC=r.querySelector(".name-custom");
+            const sM=r.querySelector(".sel-method"),mC=r.querySelector(".method-custom");
+            const w=r.querySelector(".inp-water"),t=r.querySelector(".inp-time");
+            const name=(sN.value==="自行輸入")?(nC.value||"自行輸入"):sN.value;
+            const method=(sM.value==="自行輸入")?(mC.value||"自行輸入"):sM.value;
+            return {name,method,water:+w.value||0,time:+t.value||0};
+        });
+    }
+
+// 添加自動計算水粉比的函數
+function updateRatio() {
+    const amount = document.getElementById("amount").value;
+    const totalWater = collectSteps().reduce((sum, step) => sum + (step.water || 0), 0);
+    
+    if (amount && totalWater > 0) {
+        const ratioValue = Math.round(totalWater / amount); // 四捨五入到整數
+        document.getElementById("ratio").value = `1 : ${ratioValue}`;
+    } else {
+        document.getElementById("ratio").value = '';
+    }
+}
+
+// 修改 updateSumInfo 函數，加入水粉比計算
+function updateSumInfo(){
+    const s = collectSteps();
+    const totalWater = s.reduce((a, b) => a + (b.water || 0), 0);
+    const totalTime = s.reduce((a, b) => a + (b.time || 0), 0);
+    
+    document.getElementById("sumInfo").textContent = 
+        `總水量：${totalWater} g　總時間：${totalTime} s`;
+    
+    // 自動更新水粉比
+    updateRatio();
+}
+// 修改 editRecipe 函數
+function editRecipe(r){
+    editMode = true;
+    currentName = r.name;
+    document.getElementById("modal").style.display = "flex";
+    document.getElementById("modalTitle").textContent = "編輯食譜";
+    
+    // 填充表單資料
+    document.getElementById("name").value = r.name || "";
+    document.getElementById("amount").value = r.amount || "";
+    document.getElementById("grind").value = r.grind || "中"; // 預設為"中"
+    
+    const tbody = document.querySelector("#stepTable tbody");
+    tbody.innerHTML = "";
+    (r.steps || []).forEach(s => addStepRow(s));
+    updateSumInfo(); // 這會自動計算並顯示水粉比
+}
+
+    function saveRecipe(){
+        const recipe={
+            name:document.getElementById("name").value.trim(),
+            amount:+document.getElementById("amount").value,
+            grind:document.getElementById("grind").value.trim(),
+            ratio:document.getElementById("ratio").value.trim(),
+            steps:collectSteps()
+        };
+        if(!recipe.name)return alert("請輸入食譜名稱！");
+        google.script.run.withSuccessHandler(()=>{
+            closeModal();
+            google.script.run.withSuccessHandler(renderRecipes).getRecipes();
+        }).saveRecipe(recipe);
+    }
+
+    function deleteRecipe(name){
+        if(confirm(`確定要刪除「${name}」嗎？`))
+            google.script.run.withSuccessHandler(()=>google.script.run.withSuccessHandler(renderRecipes).getRecipes()).deleteRecipe(name);
+    }
+</script>
+</body>
+</html>
